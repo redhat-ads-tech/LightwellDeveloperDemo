@@ -20,7 +20,6 @@ Before running this demo, ensure you have the following installed and configured
 * **Java Development Kit (JDK):** Version 11 or higher
 * **Apache Maven:** Version 3.8+ configured for local builds
 * **Podman Desktop:** Downloaded, installed, and running locally
-* **Podman machine with at least 8 GB of memory:** Artifactory runs several services and uses about 5 GB at idle (check with `podman machine list`; to raise it: `podman machine stop && podman machine set --memory 8192 && podman machine start`)
 * **Red Hat Lightwell Repository Access:** Active account credentials/tokens configured to pull from the Red Hat Lightwell Registry
 * **JFrog Artifactory Access:** Server URL and authentication token for artifact resolution
 
@@ -60,6 +59,25 @@ curl http://localhost:8082/artifactory/api/system/ping
 
 Log in at **http://localhost:8082** (main JFrog Gateway, not port 8081) as `admin`
 with the password from `.env`.
+
+**Expected readiness warnings:** while Artifactory starts (about 60–90 s), and for about
+15–30 s after your machine wakes from sleep (the Podman VM is frozen while the host sleeps),
+the logs show router warnings like these:
+
+```
+... returned unexpected response status: 503
+... Readiness test failed with the following error: "required node services are missing or unhealthy"
+```
+
+These warnings are harmless and stop on their own. To check the real state:
+
+```bash
+podman inspect --format '{{.State.Health.Status}}' artifactory   # starting -> healthy
+curl http://localhost:8082/router/api/v1/system/health            # every service "HEALTHY"
+```
+
+If the warnings continue for several minutes, check memory with `podman stats artifactory`.
+The JVM uses `-Xmx3g`, so give the Podman machine at least 6 GiB.
 
 **Start fresh (wipe all Artifactory data):**
 

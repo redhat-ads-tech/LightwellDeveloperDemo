@@ -2,8 +2,12 @@ services:
   artifactory:
     # Version is pinned for reproducibility. Dependabot (.github/dependabot.yml)
     # opens a PR against `dev` whenever a newer tag is released.
-    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.161.26
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.77.10
     container_name: artifactory
+    # Stable hostname = stable Artifactory node ID. Without it every recreate gets a new
+    # random hostname, the old node's record in the DB still looks "active", and OSS
+    # refuses to start: "Found active HA servers in DB, OSS is not supported".
+    hostname: artifactory
     ipc: host
     ports:
       - "8081:8081"
@@ -22,9 +26,10 @@ services:
       # Single-Tenant Local Mode
       - JF_SHARED_RESTRICTEDMODE_ENABLED=true
 
-      # Recent Artifactory 7.x versions refuse the embedded Derby DB unless explicitly allowed.
-      # Fine for a local demo; use PostgreSQL for anything beyond that.
-      - JF_SHARED_DATABASE_ALLOWNONPOSTGRESQL=true
+      # Disable Access "feature adoption" usage telemetry (not needed locally). In 7.77.x it
+      # initialises twice and logs a spurious ERROR once per start:
+      # "[Metrics Framework] Store: authentication:adoption:login:... already configured."
+      - JF_ACCESS_FEATUREADOPTION_ENABLED=false
 
       # Admin password, taken from .env. Applied on every start via Access bootstrap.creds,
       # so .env stays the single source of truth for the admin password.
@@ -37,6 +42,14 @@ services:
         printf 'admin@*=%s\n' "$${ARTIFACTORY_ADMIN_PASSWORD}" > /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
         chmod 600 /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
         exec /entrypoint-artifactory.sh
+    # Container health = JFrog router readiness (all node services up).
+    # Startup takes ~60-90s, hence the generous start_period.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/router/api/v1/system/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
     volumes:
       - artifactory_data:/opt/jfrog/artifactory/var
 
