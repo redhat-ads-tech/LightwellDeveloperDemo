@@ -6,7 +6,7 @@
     <server>
       <id>artifactory-virtual</id>
       <username>admin</username>
-      <password></password>
+      <password>ChangeMe123</password>
     </server>
   </servers>
 

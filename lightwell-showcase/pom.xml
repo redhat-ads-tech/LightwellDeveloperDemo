@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example</groupId>
+    <artifactId>lightwell-showcase</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>Lightwell Showcase</name>
+    <description>
+        One codebase, three dependency sources: Maven Central (upstream),
+        Red Hat Lightwell validated, and Red Hat Lightwell remediated.
+    </description>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Library versions. Defaults = upstream; profiles below override them. -->
+        <woodstox.version>6.0.3</woodstox.version>
+        <jsonpath.version>2.8.0</jsonpath.version>
+        <orgjson.version>20220320</orgjson.version>
+        <spring.version>5.3.18</spring.version>
+        <!-- spring-jcl is not in the Lightwell demo repo (neither validated nor
+             remediated), so every flavor takes the upstream build from Central. -->
+        <spring-jcl.version>5.3.18</spring-jcl.version>
+
+        <showcase.flavor>upstream</showcase.flavor>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- spring-core 5.3.18.rhlw-00010 declares spring-jcl 5.3.18.rhlw-00010,
+                 which the demo repo does not publish. Pin it to a resolvable version. -->
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-jcl</artifactId>
+                <version>${spring-jcl.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.woodstox</groupId>
+            <artifactId>woodstox-core</artifactId>
+            <version>${woodstox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.jayway.jsonpath</groupId>
+            <artifactId>json-path</artifactId>
+            <version>${jsonpath.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>${orgjson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-expression</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-core</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <!-- json-path logs through SLF4J; keep it quiet. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-nop</artifactId>
+            <version>1.7.36</version>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <!-- Default: the plain upstream libraries from Maven Central. -->
+        <profile>
+            <id>upstream</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+        </profile>
+        <!-- Same versions as Central, but resolved from the Lightwell "validated"
+             repository: Red Hat rebuilt them from source and signed them, with SBOM
+             and provenance. The repository itself is declared in settings-lightwell.xml
+             under a settings profile with the same id. -->
+        <profile>
+            <id>lightwell-validated</id>
+            <properties>
+                <showcase.flavor>lightwell-validated</showcase.flavor>
+            </properties>
+        </profile>
+
+        <!-- Lightwell "remediated": the same upstream line with Red Hat backported
+             CVE fixes, marked by the .rhlw-NNNNN version suffix. No major upgrade,
+             so no API migration. -->
+        <profile>
+            <id>lightwell-remediated</id>
+            <properties>
+                <showcase.flavor>lightwell-remediated</showcase.flavor>
+                <woodstox.version>6.0.3.rhlw-00001</woodstox.version>
+                <jsonpath.version>2.8.0.rhlw-00001</jsonpath.version>
+                <!-- rhlw-00003 is published without jar/pom in the demo repo -->
+                <orgjson.version>20220320.0.0.rhlw-00002</orgjson.version>
+                <spring.version>5.3.18.rhlw-00010</spring.version>
+            </properties>
+        </profile>
+    </profiles>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>showcase.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>showcase.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.example.lightwell.App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+            <!-- Writes the runtime classpath (paths into the local repository) so the
+                 provenance report can show where each jar was resolved from. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>classpath</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>build-classpath</goal>
+                        </goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/classpath.txt</outputFile>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- The application's own SBOM (target/bom.json), which RHDA and other
+                 scanners can read. -->
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.1</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>makeBom</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <outputFormat>json</outputFormat>
+                    <outputName>bom</outputName>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orders>
+    <order id="A-1001" customer="ACME Corp" tier="gold">
+        <total>1250.00</total>
+    </order>
+    <order id="A-1002" customer="Globex" tier="silver">
+        <total>89.90</total>
+    </order>
+    <order id="A-1003" customer="Initech" tier="gold">
+        <total>430.00</total>
+    </order>
+    <order id="A-1004" customer="Umbrella" tier="bronze">
+        <total>45.00</total>
+    </order>
+</orders>

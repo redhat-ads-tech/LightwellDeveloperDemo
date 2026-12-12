@@ -1,0 +1,31 @@
+<settings>
+  <profiles>
+    <profile>
+      <id>lightwell-validated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-validated</id>
+          <name>Red Hat Lightwell Network - Validated</name>
+          <url>https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>lightwell-validated</activeProfile>
+  </activeProfiles>
+</settings>
+
+<servers>
+  <server>
+    <id>lightwell-validated</id>
+    <username><service_account_username></username>
+    <password><service_account_token></password>
+  </server>
+</servers>

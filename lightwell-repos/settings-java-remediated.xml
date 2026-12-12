@@ -1,0 +1,31 @@
+<settings>
+  <profiles>
+    <profile>
+      <id>lightwell-remediated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-remediated</id>
+          <name>Red Hat Lightwell Network - Remediated</name>
+          <url>https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>lightwell-remediated</activeProfile>
+  </activeProfiles>
+</settings>
+
+<servers>
+  <server>
+    <id>lightwell-remediated</id>
+    <username><service_account_username></username>
+    <password><service_account_token></password>
+  </server>
+</servers>

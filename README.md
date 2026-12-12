@@ -1,49 +1,120 @@
 # Lightwell Developer Demo
 
 ## Overview
-This demo illustrates the end-to-end integration flow from the **Red Hat Lightwell Repository** to **JFrog Artifactory**, and ultimately to the **Java Developer** using Maven for builds. 
+This demo shows what **Red Hat Lightwell** curated Java libraries change for a developer who
+builds with Maven. One application, [`lightwell-showcase/`](./lightwell-showcase/README.md), is
+built three ways from the same source code:
 
-The primary goal is to demonstrate what happens when an underlying application package changes—showing both the impact on downstream builds and how this workflow empowers developers with seamless dependency updates.
+| Flavor | Libraries come from | What it shows |
+|---|---|---|
+| `upstream` | Maven Central | the baseline: public builds, known CVEs |
+| `validated` | Lightwell *validated* | same versions, rebuilt by Red Hat from source, signed, with SBOM and provenance |
+| `remediated` | Lightwell *remediated* | same upstream line with backported CVE fixes (`.rhlw-NNNNN` versions), no code change |
 
-## Architecture Slide and Demo
+For each flavor the app reports where every jar came from, runs the same business logic, and
+tests known upstream CVEs in-process. `scan.sh` adds a CVE scan with Grype and Trivy beside the
+probe results.
+
+The demo has two phases:
+1. **Maven → Lightwell directly** (working now), as in the Red Hat guide
+   [Configure your Java build tool](https://docs.redhat.com/en/documentation/lightwell_network/current/configure-configure_java_build_tool).
+2. **Maven → local JFrog Artifactory → Lightwell** (next): Artifactory proxies the Lightwell
+   repositories, as most organizations would run it.
+
+## Architecture
 
 ![Architecture Diagram](./docs/Architecture.png)
-[![Demonstration](./docs/demoscreenshot.png)](./demo.mp4)
+
+Slides: [Lightwell to Artifactory to VS Code (PDF)](./docs/LightwelltoArtifactorytoVSCode.pdf)
 
 ---
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
-Before running this demo, ensure you have the following installed and configured on your local machine:
-
-* **Java Development Kit (JDK):** Version 11 or higher
-* **Apache Maven:** Version 3.8+ configured for local builds
-* **Podman Desktop:** Downloaded, installed, and running locally
-* **Red Hat Lightwell Repository Access:** Active account credentials/tokens configured to pull from the Red Hat Lightwell Registry
-* **JFrog Artifactory Access:** Server URL and authentication token for artifact resolution
+* **JDK 17 or higher** (the app targets Java 17)
+* **Apache Maven 3.8+**
+* **Podman Desktop**, installed and running. It runs the CVE scanners, and Artifactory in phase 2.
+* **A Red Hat Lightwell service account** with access to the demo repositories
+  (`https://packages.redhat.com/lightwell/public-lightwell-demo/java/{validated,remediated}/`)
+* Optional: **VS Code** with the **Red Hat Dependency Analytics (RHDA)** extension
 
 ---
 
-## Environment Setup
+## Phase 1: build against Lightwell directly
 
-## 1. Get the repo and configure Artifactory
-
-All commands below are run from the repository root, where `compose.yaml` lives.
+### 1. Get the repo and add your service account
 
 ```bash
 git clone https://github.com/mmartofel/LightwellDeveloperDemo.git
 cd LightwellDeveloperDemo
+```
+
+Either export the credentials:
+
+```bash
+export LIGHTWELL_USERNAME='<service_account_username>'
+export LIGHTWELL_TOKEN='<service_account_token>'
+```
+
+or put them in `service-account.txt` at the repository root. This file is git-ignored, so it is never committed:
+
+```
+service_account_username: <service_account_username>
+service_account_token: <service_account_token>
+```
+
+The access patterns Red Hat provides for each repository are in [`lightwell-repos/`](./lightwell-repos).
+The app's own `lightwell-showcase/settings-lightwell.xml` is built from them and reads the
+credentials from the environment, so no secret is stored in it.
+
+### 2. Run the three flavors
+
+```bash
+cd lightwell-showcase
+./run.sh upstream
+./run.sh validated
+./run.sh remediated
+```
+
+`run.sh` uses its own settings file and a separate local Maven repository per flavor
+(`.m2-<flavor>/`), so your `~/.m2/settings.xml` is neither used nor changed.
+
+### 3. Scan for CVEs
+
+```bash
+./scan.sh
+```
+
+This writes `scan-results/summary.md`. The first run downloads the scanner databases and takes
+10–20 minutes. The main result: version-matching scanners report the same 14 CVEs for all three
+flavors, including the fixes Red Hat backported, which the probes show are really in the
+remediated jars. To show a fix is there, you need Red Hat's own fix data (RHDA) or runtime evidence.
+
+### 4. Optional: Red Hat Dependency Analytics in VS Code
+
+Open `lightwell-showcase/pom.xml` with the RHDA extension installed and run
+*Red Hat Dependency Analytics Report* to see Red Hat's view of the dependencies.
+
+See [`lightwell-showcase/README.md`](./lightwell-showcase/README.md) for the measured results,
+how to read them, and the gaps in the demo repository that the app works around.
+
+---
+
+## Phase 2: go through a local JFrog Artifactory
+
+> Phase 2 is being built. Artifactory runs today, but the showcase is not yet pointed at it.
+
+### 1. Configure and start Artifactory
+
+All commands are run from the repository root, where `compose.yaml` lives.
+
+```bash
 cp .env.example .env
 ```
 
 Edit `.env` and set `ARTIFACTORY_ADMIN_PASSWORD` to the admin password you want
 (Artifactory's password policy applies, e.g. 8+ characters with letters and digits).
-The password is applied on every container start, so there is no manual password change
-after the first login, and `.env` stays the single source of truth.
-
-## 2. Start JFrog Artifactory
-Spin up the service container using Podman Compose (from the repository root):
+The password is applied on every container start, so `.env` stays the single source of truth.
 
 ```bash
 podman compose pull      # optional, downloads the pinned Artifactory image
@@ -57,27 +128,8 @@ Artifactory is ready when the ping endpoint answers `OK`:
 curl http://localhost:8082/artifactory/api/system/ping
 ```
 
-Log in at **http://localhost:8082** (main JFrog Gateway, not port 8081) as `admin`
+Log in at **http://localhost:8082** (the main JFrog Gateway, not port 8081) as `admin`
 with the password from `.env`.
-
-**Expected readiness warnings:** while Artifactory starts (about 60–90 s), and for about
-15–30 s after your machine wakes from sleep (the Podman VM is frozen while the host sleeps),
-the logs show router warnings like these:
-
-```
-... returned unexpected response status: 503
-... Readiness test failed with the following error: "required node services are missing or unhealthy"
-```
-
-These warnings are harmless and stop on their own. To check the real state:
-
-```bash
-podman inspect --format '{{.State.Health.Status}}' artifactory   # starting -> healthy
-curl http://localhost:8082/router/api/v1/system/health            # every service "HEALTHY"
-```
-
-If the warnings continue for several minutes, check memory with `podman stats artifactory`.
-The JVM uses `-Xmx3g`, so give the Podman machine at least 6 GiB.
 
 **Start fresh (wipe all Artifactory data):**
 
@@ -86,8 +138,8 @@ podman compose down -v   # also removes the artifactory_data volume
 podman compose up -d
 ```
 
-**Upgrading Artifactory:** the image tag is pinned in `compose.yaml`, and Dependabot opens
-a pull request when a new release is published. After changing the tag, run:
+**Upgrading Artifactory:** the image tag is pinned in `compose.yaml`. Dependabot opens a pull
+request when a new release is published. After changing the tag, run:
 
 ```bash
 podman compose pull
@@ -95,101 +147,29 @@ podman compose up -d
 ```
 
 > **Note:** For large version jumps on an existing volume, check the JFrog upgrade notes,
-> or simply start fresh with `podman compose down -v`.
+> or start fresh with `podman compose down -v`.
 
-## 3. Connect Lightwell to Artifactory
-> 🎬 **Note:** Due to file size limits, the video walkthrough cannot be played inline. 
-> Please [download and watch the screen recording here](./artifactorysetup.mp4).  
+### 2. Connect Lightwell to Artifactory
 
-## 4. Configure Maven Integration to Maven Central and your local Artifactory
+The plan for this step:
+- In Artifactory, create one Maven **remote repository** for each Lightwell repository.
+  - `validated` points to `https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/`
+  - `remediated` points to `https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/`
+  - Both use the service account as username and token.
+- Point `lightwell-showcase/settings-lightwell.xml` at those Artifactory repositories. Keep
+  Maven Central reachable for transitive dependencies and plugins.
 
-1. Copy the `setting.xml.sample` file into your local Maven directory as `~/.m2/settings.xml` and make the necessary changes:
+The Maven profiles and `run.sh` stay the same. A step-by-step guide will follow once this is verified.
+
+### 3. Maven settings for Artifactory
+
+[`setting.xml.sample`](./setting.xml.sample) is a starting point for a `~/.m2/settings.xml`
+that sends every request through the Artifactory virtual repository `maven-virtual`:
 
 ```bash
 mkdir -p ~/.m2
 cp setting.xml.sample ~/.m2/settings.xml
 ```
 
-*Be sure to set the `<password>` in `~/.m2/settings.xml` to your Artifactory admin password (from `.env`), or better, an encrypted password or access token.*
-
-## 5. Run the Application
-
-Extract the sample app and open it in VS Code:
-```bash
-tar -xzf my-app.tar.gz
-code my-app
-```
-
-In the vscode marketplace install the **Red Hat Dependency Analytics (RHDA)**
-Make sure you see the following in your pom.xml file:
-```
-       <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-ext</artifactId>
-            <version>1.7.25</version>
-        </dependency>
-```
-**This exposes the following CVE-2018-8088:**
-
-slf4j-ext:1.7.25 (and the SLF4J Extensions module in general) is primarily known in security contexts for a critical Java deserialization vulnerability tracked under CVE-2018-8088.Key DetailsVulnerability (CVE-2018-8088): An XML deserialization flaw exists within the EventData class constructor in slf4j-ext.   
-
-**Impact:** If an application passes an untrusted XML serialized string into EventData, it can be deserialized using XMLDecoder, allowing remote attackers to execute arbitrary code (RCE) on the host machine.Artifact 
-
-**Function:** Formally, the module is the SLF4J Extensions Module (org.slf4j:slf4j-ext), which adds supplementary features to the standard SLF4J logging facade, such as localized logging, extended logging interfaces (XLogger), and event logging.
-
-Now, you will see the 1.7.25 with the red squiggly line.  You can right click on your pom.xml and look at the dependency report, generate an sbom. You can also click on 1.7.25 which will create a lamp that you can click to fix the error.  In my case, my lightwell validated version is 2.0.9 so that is what gets placed in the pom.xml file.
-
-You have corrected the issue and can now build and execute the Java application from within vscode.:
-
-```bash
-mvn clean package
-mvn exec:java -Dexec.mainClass="com.example.App"
-```
- 
- To ensure you are pulling the correct package:
- ```
- source .env
- curl -I -u admin:"$ARTIFACTORY_ADMIN_PASSWORD" http://localhost:8082/artifactory/lightwellvalidated/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar
- ```
- Note: run this from the repository root so `.env` can be sourced. 
-
-[def]: ./docs/LightwelltoArtifactorytoVSCode.pdf
-
----
-
-## Sample Application Source Code
-
-The `my-app/` directory contains the full Maven source code for the sample Java application used in this demo. This is the same application previously distributed as `my-app.tar.gz`, now available directly as source for easy reference and cloning.
-
-### Structure
-
-```
-my-app/
-├── pom.xml                          # Maven build file with intentional CVE dependency
-└── src/
-    └── main/
-        └── java/
-            └── com/
-                └── example/
-                    └── App.java     # Main application entry point
-```
-
-### Key dependency (intentional CVE for demo)
-
-```xml
-<dependency>
-    <groupId>org.slf4j</groupId>
-    <artifactId>slf4j-ext</artifactId>
-    <version>1.7.25</version>
-</dependency>
-```
-
-This version exposes **CVE-2018-8088** — an XML deserialization RCE vulnerability — intentionally included to demonstrate vulnerability detection and remediation workflows.
-
-### Running from source
-
-```bash
-cd my-app
-mvn clean package
-mvn exec:java -Dexec.mainClass="com.example.App"
-```
+Set `<password>` to your Artifactory admin password (from `.env`), or better, an encrypted
+password or access token. Back up any existing `~/.m2/settings.xml` first.

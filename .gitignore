@@ -1,2 +1,4 @@
 # Local environment (secrets)
 .env
+service-account.txt
+
