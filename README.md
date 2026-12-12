@@ -20,7 +20,6 @@ Before running this demo, ensure you have the following installed and configured
 * **Java Development Kit (JDK):** Version 11 or higher
 * **Apache Maven:** Version 3.8+ configured for local builds
 * **Podman Desktop:** Downloaded, installed, and running locally
-* **Podman machine with at least 8 GB of memory:** Artifactory runs several services and uses about 5 GB at idle (check with `podman machine list`; to raise it: `podman machine stop && podman machine set --memory 8192 && podman machine start`)
 * **Red Hat Lightwell Repository Access:** Active account credentials/tokens configured to pull from the Red Hat Lightwell Registry
 * **JFrog Artifactory Access:** Server URL and authentication token for artifact resolution
 

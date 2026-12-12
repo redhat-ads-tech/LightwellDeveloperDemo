@@ -2,7 +2,7 @@ services:
   artifactory:
     # Version is pinned for reproducibility. Dependabot (.github/dependabot.yml)
     # opens a PR against `dev` whenever a newer tag is released.
-    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.161.26
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.77.10
     container_name: artifactory
     ipc: host
     ports:
@@ -21,10 +21,6 @@ services:
 
       # Single-Tenant Local Mode
       - JF_SHARED_RESTRICTEDMODE_ENABLED=true
-
-      # Recent Artifactory 7.x versions refuse the embedded Derby DB unless explicitly allowed.
-      # Fine for a local demo; use PostgreSQL for anything beyond that.
-      - JF_SHARED_DATABASE_ALLOWNONPOSTGRESQL=true
 
       # Admin password, taken from .env. Applied on every start via Access bootstrap.creds,
       # so .env stays the single source of truth for the admin password.
