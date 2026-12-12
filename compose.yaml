@@ -33,6 +33,14 @@ services:
         printf 'admin@*=%s\n' "$${ARTIFACTORY_ADMIN_PASSWORD}" > /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
         chmod 600 /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
         exec /entrypoint-artifactory.sh
+    # Container health = JFrog router readiness (all node services up).
+    # Startup takes ~60-90s, hence the generous start_period.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/router/api/v1/system/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
     volumes:
       - artifactory_data:/opt/jfrog/artifactory/var
 
