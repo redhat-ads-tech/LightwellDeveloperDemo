@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven settings for building straight against Red Hat Lightwell (no Artifactory).
+  Based on the access patterns in ../lightwell-repos/.
+
+  Credentials come from environment variables, so no secret is ever stored here:
+    export LIGHTWELL_USERNAME='<service_account_username>'
+    export LIGHTWELL_TOKEN='<service_account_token>'
+  (run.sh exports them from ../service-account.txt if they are not set.)
+
+  Use with:  mvn -s settings-lightwell.xml -P lightwell-validated   ...
+         or  mvn -s settings-lightwell.xml -P lightwell-remediated  ...
+  Each -P name turns on both this settings profile (the repository) and the
+  pom.xml profile of the same id (the library versions).
+
+  Maven Central stays available for anything Lightwell does not serve
+  (transitive deps such as json-smart, stax2-api, spring-jcl, and build plugins).
+  Repositories from settings profiles are searched before Central.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+
+  <servers>
+    <server>
+      <id>lightwell-validated</id>
+      <username>${env.LIGHTWELL_USERNAME}</username>
+      <password>${env.LIGHTWELL_TOKEN}</password>
+    </server>
+    <server>
+      <id>lightwell-remediated</id>
+      <username>${env.LIGHTWELL_USERNAME}</username>
+      <password>${env.LIGHTWELL_TOKEN}</password>
+    </server>
+  </servers>
+
+  <profiles>
+    <profile>
+      <id>lightwell-validated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-validated</id>
+          <name>Red Hat Lightwell Network - Validated</name>
+          <url>https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+
+    <profile>
+      <id>lightwell-remediated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-remediated</id>
+          <name>Red Hat Lightwell Network - Remediated</name>
+          <url>https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+
+</settings>
