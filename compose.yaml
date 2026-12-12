@@ -4,6 +4,10 @@ services:
     # opens a PR against `dev` whenever a newer tag is released.
     image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.77.10
     container_name: artifactory
+    # Stable hostname = stable Artifactory node ID. Without it every recreate gets a new
+    # random hostname, the old node's record in the DB still looks "active", and OSS
+    # refuses to start: "Found active HA servers in DB, OSS is not supported".
+    hostname: artifactory
     ipc: host
     ports:
       - "8081:8081"
@@ -21,6 +25,11 @@ services:
 
       # Single-Tenant Local Mode
       - JF_SHARED_RESTRICTEDMODE_ENABLED=true
+
+      # Disable Access "feature adoption" usage telemetry (not needed locally). In 7.77.x it
+      # initialises twice and logs a spurious ERROR once per start:
+      # "[Metrics Framework] Store: authentication:adoption:login:... already configured."
+      - JF_ACCESS_FEATUREADOPTION_ENABLED=false
 
       # Admin password, taken from .env. Applied on every start via Access bootstrap.creds,
       # so .env stays the single source of truth for the admin password.
