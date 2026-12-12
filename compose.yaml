@@ -1,8 +1,8 @@
-version: '3.8'
-
 services:
   artifactory:
-    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.77.10
+    # Version is pinned for reproducibility. Dependabot (.github/dependabot.yml)
+    # opens a PR against `dev` whenever a newer tag is released.
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.161.26
     container_name: artifactory
     ipc: host
     ports:
@@ -11,16 +11,32 @@ services:
     environment:
       # Force microservices to communicate strictly over internal container loopback
       - JF_SHARED_NODE_IP=127.0.0.1
-      
-      # Master Keys
-      - JF_SHARED_SECURITY_MASTERKEY=FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-      - JF_SHARED_SECURITY_JOINKEY=FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-      
+
+      # Master Keys (local demo values; override in .env)
+      - JF_SHARED_SECURITY_MASTERKEY=${ARTIFACTORY_MASTER_KEY:-FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+      - JF_SHARED_SECURITY_JOINKEY=${ARTIFACTORY_JOIN_KEY:-FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+
       # Allocation
       - JF_SHARED_EXTRAJAVAOPTS=-Xms2g -Xmx3g
-      
+
       # Single-Tenant Local Mode
       - JF_SHARED_RESTRICTEDMODE_ENABLED=true
+
+      # Recent Artifactory 7.x versions refuse the embedded Derby DB unless explicitly allowed.
+      # Fine for a local demo; use PostgreSQL for anything beyond that.
+      - JF_SHARED_DATABASE_ALLOWNONPOSTGRESQL=true
+
+      # Admin password, taken from .env. Applied on every start via Access bootstrap.creds,
+      # so .env stays the single source of truth for the admin password.
+      - ARTIFACTORY_ADMIN_PASSWORD=${ARTIFACTORY_ADMIN_PASSWORD:?Set ARTIFACTORY_ADMIN_PASSWORD in .env (see .env.example)}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mkdir -p /opt/jfrog/artifactory/var/etc/access
+        printf 'admin@*=%s\n' "$${ARTIFACTORY_ADMIN_PASSWORD}" > /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
+        chmod 600 /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
+        exec /entrypoint-artifactory.sh
     volumes:
       - artifactory_data:/opt/jfrog/artifactory/var
 

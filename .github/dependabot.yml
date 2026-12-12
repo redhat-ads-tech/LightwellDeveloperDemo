@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Keep the Artifactory image tag in compose.yaml up to date.
+  # Note: my-app/pom.xml is intentionally NOT tracked here, because the demo
+  # relies on the vulnerable slf4j-ext 1.7.25 dependency.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    target-branch: "dev"
