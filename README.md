@@ -27,27 +27,75 @@ Before running this demo, ensure you have the following installed and configured
 
 ## Environment Setup
 
-## 1. Setting up JFrog (Mac)
+## 1. Get the repo and configure Artifactory
 
-On your own download releases-docker.jfrog.io/jfrog/artifactory-oss:7.77.10
-Run the following commands to create the environment directory:
+All commands below are run from the repository root, where `compose.yaml` lives.
 
 ```bash
-rm -rf $HOME/jfrog
-mkdir -p $HOME/jfrog
-cd $HOME/jfrog
+git clone https://github.com/mmartofel/LightwellDeveloperDemo.git
+cd LightwellDeveloperDemo
+cp .env.example .env
 ```
+
+Edit `.env` and set `ARTIFACTORY_ADMIN_PASSWORD` to the admin password you want
+(Artifactory's password policy applies, e.g. 8+ characters with letters and digits).
+The password is applied on every container start, so there is no manual password change
+after the first login, and `.env` stays the single source of truth.
 
 ## 2. Start JFrog Artifactory
-Spin up the service container using Podman Compose:
+Spin up the service container using Podman Compose (from the repository root):
 
 ```bash
+podman compose pull      # optional, downloads the pinned Artifactory image
 podman compose up -d
 podman logs -f artifactory
-podman logs artifactory | grep -i "successfully started"
 ```
 
-> **Note:** Access the web interface at **http://localhost:8082** (main JFrog Gateway) rather than port 8081.
+Artifactory is ready when the ping endpoint answers `OK`:
+
+```bash
+curl http://localhost:8082/artifactory/api/system/ping
+```
+
+Log in at **http://localhost:8082** (main JFrog Gateway, not port 8081) as `admin`
+with the password from `.env`.
+
+**Expected readiness warnings:** while Artifactory starts (about 60–90 s), and for about
+15–30 s after your machine wakes from sleep (the Podman VM is frozen while the host sleeps),
+the logs show router warnings like these:
+
+```
+... returned unexpected response status: 503
+... Readiness test failed with the following error: "required node services are missing or unhealthy"
+```
+
+These warnings are harmless and stop on their own. To check the real state:
+
+```bash
+podman inspect --format '{{.State.Health.Status}}' artifactory   # starting -> healthy
+curl http://localhost:8082/router/api/v1/system/health            # every service "HEALTHY"
+```
+
+If the warnings continue for several minutes, check memory with `podman stats artifactory`.
+The JVM uses `-Xmx3g`, so give the Podman machine at least 6 GiB.
+
+**Start fresh (wipe all Artifactory data):**
+
+```bash
+podman compose down -v   # also removes the artifactory_data volume
+podman compose up -d
+```
+
+**Upgrading Artifactory:** the image tag is pinned in `compose.yaml`, and Dependabot opens
+a pull request when a new release is published. After changing the tag, run:
+
+```bash
+podman compose pull
+podman compose up -d
+```
+
+> **Note:** For large version jumps on an existing volume, check the JFrog upgrade notes,
+> or simply start fresh with `podman compose down -v`.
 
 ## 3. Connect Lightwell to Artifactory
 > 🎬 **Note:** Due to file size limits, the video walkthrough cannot be played inline. 
@@ -55,14 +103,14 @@ podman logs artifactory | grep -i "successfully started"
 
 ## 4. Configure Maven Integration to Maven Central and your local Artifactory
 
-1. Move the `settings.xml.example` file into your local Maven directory (`~/.m2/settings.xml`) and make the necessary changes:
+1. Copy the `setting.xml.sample` file into your local Maven directory as `~/.m2/settings.xml` and make the necessary changes:
 
 ```bash
 mkdir -p ~/.m2
-cp settings.xml ~/.m2/settings.xml
+cp setting.xml.sample ~/.m2/settings.xml
 ```
 
-*Be sure to update `settings.xml` with your personal encrypted password or token.*
+*Be sure to set the `<password>` in `~/.m2/settings.xml` to your Artifactory admin password (from `.env`), or better, an encrypted password or access token.*
 
 ## 5. Run the Application
 
@@ -100,9 +148,10 @@ mvn exec:java -Dexec.mainClass="com.example.App"
  
  To ensure you are pulling the correct package:
  ```
- curl -I -u admin:password http://localhost:8082/artifactory/lightwellvalidated/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar
+ source .env
+ curl -I -u admin:"$ARTIFACTORY_ADMIN_PASSWORD" http://localhost:8082/artifactory/lightwellvalidated/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar
  ```
- Note: replace with **password** with your password. 
+ Note: run this from the repository root so `.env` can be sourced. 
 
 [def]: ./docs/LightwelltoArtifactorytoVSCode.pdf
 
