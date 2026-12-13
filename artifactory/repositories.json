@@ -1,0 +1,293 @@
+{
+  "localRepoConfigs": [
+    {
+      "type": "local",
+      "key": "artifactory-build-info",
+      "packageType": "buildinfo",
+      "baseConfig": {
+        "modelVersion": 2,
+        "repoLayoutRef": "simple-default",
+        "includesPattern": "**/*"
+      },
+      "repoTypeConfig": {
+        "archiveBrowsingEnabled": false,
+        "blackedOut": false,
+        "downloadRedirectConfig": {
+          "enabled": false
+        },
+        "propertySetRefs": [],
+        "checksumPolicyType": "client-checksums",
+        "priorityResolution": false,
+        "maxUniqueSnapshots": 0,
+        "handleReleases": true,
+        "handleSnapshots": true,
+        "snapshotVersionBehavior": "unique"
+      },
+      "packageTypeConfig": {},
+      "securityConfig": {
+        "hideUnauthorizedResources": false,
+        "signedUrlTtl": 90
+      },
+      "repoType": "LOCAL"
+    }
+  ],
+  "federatedRepoConfigs": [],
+  "releaseBundleRepoConfigs": [],
+  "remoteRepoConfigs": [
+    {
+      "type": "remote",
+      "key": "lightwell-validated",
+      "packageType": "maven",
+      "baseConfig": {
+        "modelVersion": 2,
+        "description": "Red Hat Lightwell demo - validated",
+        "notes": "",
+        "repoLayoutRef": "maven-2-default",
+        "includesPattern": "**/*",
+        "excludesPattern": ""
+      },
+      "repoTypeConfig": {
+        "archiveBrowsingEnabled": false,
+        "blackedOut": false,
+        "propertySetRefs": [],
+        "allowAnyHostAuth": false,
+        "blockMismatchingMimeTypes": true,
+        "mismatchingMimeTypesOverrideList": "",
+        "bypassHeadRequests": false,
+        "disableUrlNormalization": false,
+        "enableCookieManagement": false,
+        "enableTokenAuthentication": false,
+        "propagateQueryParams": false,
+        "shareConfiguration": false,
+        "listRemoteFolderItems": true,
+        "synchronizeProperties": false,
+        "contentSynchronisation": {
+          "enabled": false,
+          "statistics": {
+            "enabled": false
+          },
+          "properties": {
+            "enabled": false
+          },
+          "source": {
+            "originAbsenceDetection": false
+          }
+        },
+        "disableProxy": false,
+        "storeArtifactsLocally": true,
+        "url": "https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/",
+        "hardFail": false,
+        "offline": false,
+        "retrievalCachePeriodSecs": 7200,
+        "metadataRetrievalTimeoutSecs": 60,
+        "assumedOfflinePeriodSecs": 300,
+        "missedRetrievalCachePeriodSecs": 1800,
+        "checksumPolicyType": "generate-if-absent",
+        "unusedArtifactsCleanupPeriodHours": 0,
+        "socketTimeoutMillis": 15000,
+        "password": "@LIGHTWELL_TOKEN@",
+        "username": "@LIGHTWELL_USERNAME@",
+        "priorityResolution": false,
+        "handleReleases": true,
+        "handleSnapshots": true,
+        "sendContext": false,
+        "curated": false,
+        "maxUniqueSnapshots": 0
+      },
+      "packageTypeConfig": {
+        "fetchSourcesEagerly": "false",
+        "fetchJarsEagerly": "false",
+        "rejectInvalidJars": "false",
+        "suppressPomConsistencyChecks": "false",
+        "p2OriginalUrl": "https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/"
+      },
+      "securityConfig": {
+        "hideUnauthorizedResources": false,
+        "signedUrlTtl": 90
+      },
+      "repoType": "REMOTE",
+      "proxyDisabled": false
+    },
+    {
+      "type": "remote",
+      "key": "lightwell-remediated",
+      "packageType": "maven",
+      "baseConfig": {
+        "modelVersion": 2,
+        "description": "Red Hat Lightwell demo - remediated",
+        "notes": "",
+        "repoLayoutRef": "maven-2-default",
+        "includesPattern": "**/*",
+        "excludesPattern": ""
+      },
+      "repoTypeConfig": {
+        "archiveBrowsingEnabled": false,
+        "blackedOut": false,
+        "propertySetRefs": [],
+        "allowAnyHostAuth": false,
+        "blockMismatchingMimeTypes": true,
+        "mismatchingMimeTypesOverrideList": "",
+        "bypassHeadRequests": false,
+        "disableUrlNormalization": false,
+        "enableCookieManagement": false,
+        "enableTokenAuthentication": false,
+        "propagateQueryParams": false,
+        "shareConfiguration": false,
+        "listRemoteFolderItems": true,
+        "synchronizeProperties": false,
+        "contentSynchronisation": {
+          "enabled": false,
+          "statistics": {
+            "enabled": false
+          },
+          "properties": {
+            "enabled": false
+          },
+          "source": {
+            "originAbsenceDetection": false
+          }
+        },
+        "disableProxy": false,
+        "storeArtifactsLocally": true,
+        "url": "https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/",
+        "hardFail": false,
+        "offline": false,
+        "retrievalCachePeriodSecs": 7200,
+        "metadataRetrievalTimeoutSecs": 60,
+        "assumedOfflinePeriodSecs": 300,
+        "missedRetrievalCachePeriodSecs": 1800,
+        "checksumPolicyType": "generate-if-absent",
+        "unusedArtifactsCleanupPeriodHours": 0,
+        "socketTimeoutMillis": 15000,
+        "password": "@LIGHTWELL_TOKEN@",
+        "username": "@LIGHTWELL_USERNAME@",
+        "priorityResolution": false,
+        "handleReleases": true,
+        "handleSnapshots": true,
+        "sendContext": false,
+        "curated": false,
+        "maxUniqueSnapshots": 0
+      },
+      "packageTypeConfig": {
+        "fetchSourcesEagerly": "false",
+        "fetchJarsEagerly": "false",
+        "rejectInvalidJars": "false",
+        "suppressPomConsistencyChecks": "false",
+        "p2OriginalUrl": "https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/"
+      },
+      "securityConfig": {
+        "hideUnauthorizedResources": false,
+        "signedUrlTtl": 90
+      },
+      "repoType": "REMOTE",
+      "proxyDisabled": false
+    },
+    {
+      "type": "remote",
+      "key": "maven-remote",
+      "packageType": "maven",
+      "baseConfig": {
+        "modelVersion": 2,
+        "description": "Maven Central",
+        "notes": "",
+        "repoLayoutRef": "maven-2-default",
+        "includesPattern": "**/*",
+        "excludesPattern": ""
+      },
+      "repoTypeConfig": {
+        "archiveBrowsingEnabled": false,
+        "blackedOut": false,
+        "propertySetRefs": [],
+        "allowAnyHostAuth": false,
+        "blockMismatchingMimeTypes": true,
+        "mismatchingMimeTypesOverrideList": "",
+        "bypassHeadRequests": false,
+        "disableUrlNormalization": false,
+        "enableCookieManagement": false,
+        "enableTokenAuthentication": false,
+        "propagateQueryParams": false,
+        "shareConfiguration": false,
+        "listRemoteFolderItems": true,
+        "synchronizeProperties": false,
+        "contentSynchronisation": {
+          "enabled": false,
+          "statistics": {
+            "enabled": false
+          },
+          "properties": {
+            "enabled": false
+          },
+          "source": {
+            "originAbsenceDetection": false
+          }
+        },
+        "disableProxy": false,
+        "storeArtifactsLocally": true,
+        "url": "https://repo1.maven.org/maven2/",
+        "hardFail": false,
+        "offline": false,
+        "retrievalCachePeriodSecs": 7200,
+        "metadataRetrievalTimeoutSecs": 60,
+        "assumedOfflinePeriodSecs": 300,
+        "missedRetrievalCachePeriodSecs": 1800,
+        "checksumPolicyType": "generate-if-absent",
+        "unusedArtifactsCleanupPeriodHours": 0,
+        "socketTimeoutMillis": 15000,
+        "priorityResolution": false,
+        "handleReleases": true,
+        "handleSnapshots": true,
+        "sendContext": false,
+        "curated": false,
+        "maxUniqueSnapshots": 0
+      },
+      "packageTypeConfig": {
+        "fetchSourcesEagerly": "false",
+        "fetchJarsEagerly": "false",
+        "rejectInvalidJars": "false",
+        "suppressPomConsistencyChecks": "false",
+        "p2OriginalUrl": "https://repo1.maven.org/maven2/"
+      },
+      "securityConfig": {
+        "hideUnauthorizedResources": false,
+        "signedUrlTtl": 90
+      },
+      "repoType": "REMOTE",
+      "proxyDisabled": false
+    }
+  ],
+  "virtualRepoConfigs": [
+    {
+      "type": "virtual",
+      "key": "maven-virtual",
+      "packageType": "maven",
+      "baseConfig": {
+        "modelVersion": 2,
+        "description": "Lightwell validated + Lightwell remediated + Maven Central",
+        "notes": "",
+        "repoLayoutRef": "maven-2-default",
+        "includesPattern": "**/*",
+        "excludesPattern": ""
+      },
+      "repoTypeConfig": {
+        "artifactoryRequestsCanRetrieveRemoteArtifacts": false,
+        "virtualCacheConfig": {
+          "virtualRetrievalCachePeriodSecs": 600
+        },
+        "repositoryRefs": [
+          "lightwell-validated",
+          "lightwell-remediated",
+          "maven-remote"
+        ]
+      },
+      "packageTypeConfig": {
+        "forceMavenAuthentication": "false",
+        "pomRepositoryReferencesCleanupPolicy": "discard_active_reference"
+      },
+      "securityConfig": {
+        "hideUnauthorizedResources": false,
+        "signedUrlTtl": 90
+      },
+      "repoType": "VIRTUAL"
+    }
+  ]
+}

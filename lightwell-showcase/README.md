@@ -11,9 +11,10 @@ One small Java application, built three ways from **the same source code**:
 The app uses the curated libraries in the Lightwell demo repository:
 Woodstox (XML), org.json, json-path and Spring Expression (SpEL).
 
-Maven talks to Lightwell **directly**, as described in
+By default Maven talks to Lightwell **directly**, as described in
 [Configure your Java build tool](https://docs.redhat.com/en/documentation/lightwell_network/current/configure-configure_java_build_tool).
-Going through the local Artifactory comes next.
+With `--artifactory` it goes through the local JFrog Artifactory instead (phase 2, see the
+[root README](../README.md#phase-2-go-through-a-local-jfrog-artifactory)).
 
 ## Run it
 
@@ -23,6 +24,7 @@ cd lightwell-showcase
 ./run.sh validated         # Lightwell validated
 ./run.sh remediated        # Lightwell remediated
 ./run.sh remediated probe  # one section only: provenance | demo | probe | all
+./run.sh remediated --artifactory   # through the local Artifactory (start it first)
 ```
 
 Credentials are read from the environment, or else from `../service-account.txt`
@@ -40,6 +42,11 @@ version from Central and from Lightwell never mixes in one cache. To do the same
 ```bash
 mvn -s settings-lightwell.xml -Dmaven.repo.local=.m2-remediated -P lightwell-remediated package
 ```
+
+With `--artifactory`, `run.sh` uses `settings-artifactory.xml` instead, logs in as the
+Artifactory `admin` (password from `../.env`), and keeps a separate cache
+(`.m2-<flavor>-artifactory/`), so every jar is really fetched through Artifactory.
+`scan.sh` has no such flag: the jars are identical either way.
 
 ## What each section shows
 
@@ -154,6 +161,7 @@ How to read it:
 |---|---|
 | `pom.xml` | version properties per profile, spring-jcl pin, app SBOM (`target/bom.json`) |
 | `settings-lightwell.xml` | Lightwell repositories and servers; credentials via `${env.…}` |
+| `settings-artifactory.xml` | the same repository ids, but through the local Artifactory |
 | `run.sh` | build and run one flavor with an isolated local repository |
 | `scan.sh`, `scan-summary.py` | CVE scan of every flavor (Grype + Trivy) next to the probe results |
 | `lib.sh` | shared flavor, credential and build helpers |

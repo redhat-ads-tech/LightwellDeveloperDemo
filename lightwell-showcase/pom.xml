@@ -27,6 +27,8 @@
         <spring-jcl.version>5.3.18</spring-jcl.version>
 
         <showcase.flavor>upstream</showcase.flavor>
+        <!-- direct | artifactory; set by run.sh, shown in the app header -->
+        <showcase.via>direct</showcase.via>
     </properties>
 
     <dependencyManagement>

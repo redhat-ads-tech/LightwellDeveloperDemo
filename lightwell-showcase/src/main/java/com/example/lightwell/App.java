@@ -24,10 +24,12 @@ public final class App {
 
     public static void main(String[] args) throws Exception {
         String command = args.length > 0 ? args[0] : "all";
-        String flavor = flavor();
+        Properties build = buildInfo();
+        String flavor = build.getProperty("flavor", "unknown");
+        String via = "artifactory".equals(build.getProperty("via")) ? " (via Artifactory)" : "";
 
         System.out.println();
-        System.out.println("=== Lightwell showcase - build flavor: " + flavor + " ===");
+        System.out.println("=== Lightwell showcase - build flavor: " + flavor + via + " ===");
 
         switch (command) {
             case "provenance" -> ProvenanceReport.print();
@@ -45,7 +47,7 @@ public final class App {
         }
     }
 
-    static String flavor() {
+    static Properties buildInfo() {
         Properties p = new Properties();
         try (InputStream in = App.class.getResourceAsStream("/showcase.properties")) {
             if (in != null) {
@@ -54,6 +56,6 @@ public final class App {
         } catch (IOException ignored) {
             // the flavor label is informational only
         }
-        return p.getProperty("flavor", "unknown");
+        return p;
     }
 }

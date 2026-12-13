@@ -34,14 +34,14 @@ services:
       # Admin password, taken from .env. Applied on every start via Access bootstrap.creds,
       # so .env stays the single source of truth for the admin password.
       - ARTIFACTORY_ADMIN_PASSWORD=${ARTIFACTORY_ADMIN_PASSWORD:?Set ARTIFACTORY_ADMIN_PASSWORD in .env (see .env.example)}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        set -e
-        mkdir -p /opt/jfrog/artifactory/var/etc/access
-        printf 'admin@*=%s\n' "$${ARTIFACTORY_ADMIN_PASSWORD}" > /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
-        chmod 600 /opt/jfrog/artifactory/var/etc/access/bootstrap.creds
-        exec /entrypoint-artifactory.sh
+
+      # Repositories are created from artifactory/repositories.json on a fresh volume only.
+      # Set ARTIFACTORY_REPOS_REIMPORT=true (in .env or on the command line) to replace all
+      # repository definitions with that file on the next start; cached artifacts are kept.
+      - ARTIFACTORY_REPOS_REIMPORT=${ARTIFACTORY_REPOS_REIMPORT:-false}
+    # Sets the admin password, places the repository import on a fresh volume, then runs
+    # the stock JFrog entrypoint. See artifactory/entrypoint.sh.
+    entrypoint: ["/bin/sh", "/opt/lightwell/entrypoint.sh"]
     # Container health = JFrog router readiness (all node services up).
     # Startup takes ~60-90s, hence the generous start_period.
     healthcheck:
@@ -51,7 +51,14 @@ services:
       retries: 5
       start_period: 120s
     volumes:
-      - artifactory_data:/opt/jfrog/artifactory/var
+      # Mount at the image's declared VOLUME path. /opt/jfrog/artifactory/var is only a
+      # symlink to it; mounting there leaves the image's anonymous volume in place too, and
+      # whichever is mounted last wins, so a recreated container could start on an empty volume.
+      - artifactory_data:/var/opt/jfrog/artifactory
+      - ./artifactory/entrypoint.sh:/opt/lightwell/entrypoint.sh:ro
+      - ./artifactory/repositories.json:/opt/lightwell/repositories.json:ro
+      # Lightwell service account (git-ignored), used for the Lightwell remote repositories.
+      - ./service-account.txt:/run/lightwell/service-account.txt:ro
 
 volumes:
   artifactory_data:
