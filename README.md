@@ -116,6 +116,8 @@ every repository already defined**, so they are there at your first login:
 | `maven-virtual` | virtual | `lightwell-validated` + `lightwell-remediated` + `maven-remote` |
 
 The definitions live in [`artifactory/repositories.json`](./artifactory/repositories.json).
+`maven-virtual` isn't used by the showcase. It shows how an organization would offer one URL for
+everything; it searches `lightwell-validated` before Central, so don't use it to compare the flavors.
 
 ### 1. Configure and start Artifactory
 
@@ -213,18 +215,3 @@ podman compose up -d
 
 > **Note:** For large version jumps on an existing volume, check the JFrog upgrade notes,
 > or start fresh with `podman compose down -v`.
-
-### Maven settings for other projects
-
-[`setting.xml.sample`](./setting.xml.sample) is a starting point for a `~/.m2/settings.xml`
-that sends every request through `maven-virtual`:
-
-```bash
-mkdir -p ~/.m2
-cp setting.xml.sample ~/.m2/settings.xml
-```
-
-Set `<password>` to your Artifactory admin password (from `.env`), or better, an encrypted
-password or access token. Back up any existing `~/.m2/settings.xml` first. Note that
-`maven-virtual` mixes validated, remediated and Central artifacts. For a clean comparison of
-the flavors, use the showcase's `--artifactory` mode instead.
