@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven settings for building through the local JFrog Artifactory (phase 2).
+  Artifactory proxies Red Hat Lightwell and Maven Central; its repositories are
+  created from ../artifactory/repositories.json when the container starts.
+
+  Use with:  ./run.sh <flavor> (with the artifactory flag, see run.sh)
+  or         mvn -s settings-artifactory.xml -P lightwell-remediated ...
+
+  The repository ids are the same as in settings-lightwell.xml (direct access),
+  so the pom.xml profiles and the provenance report work unchanged. Only the
+  URLs point to Artifactory instead of packages.redhat.com.
+
+  Credentials: the Artifactory admin user, with the password from ../.env
+  (run.sh exports ARTIFACTORY_ADMIN_PASSWORD from there if it is not set).
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+
+  <servers>
+    <server>
+      <id>artifactory-central</id>
+      <username>admin</username>
+      <password>${env.ARTIFACTORY_ADMIN_PASSWORD}</password>
+    </server>
+    <server>
+      <id>lightwell-validated</id>
+      <username>admin</username>
+      <password>${env.ARTIFACTORY_ADMIN_PASSWORD}</password>
+    </server>
+    <server>
+      <id>lightwell-remediated</id>
+      <username>admin</username>
+      <password>${env.ARTIFACTORY_ADMIN_PASSWORD}</password>
+    </server>
+  </servers>
+
+  <!-- Maven Central (dependencies Lightwell doesn't serve, and build plugins) through Artifactory. -->
+  <mirrors>
+    <mirror>
+      <id>artifactory-central</id>
+      <mirrorOf>central</mirrorOf>
+      <name>Maven Central via Artifactory</name>
+      <url>http://localhost:8082/artifactory/maven-remote/</url>
+    </mirror>
+  </mirrors>
+
+  <profiles>
+    <profile>
+      <id>lightwell-validated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-validated</id>
+          <name>Red Hat Lightwell - Validated, via Artifactory</name>
+          <url>http://localhost:8082/artifactory/lightwell-validated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+
+    <profile>
+      <id>lightwell-remediated</id>
+      <repositories>
+        <repository>
+          <id>lightwell-remediated</id>
+          <name>Red Hat Lightwell - Remediated, via Artifactory</name>
+          <url>http://localhost:8082/artifactory/lightwell-remediated/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+
+</settings>
